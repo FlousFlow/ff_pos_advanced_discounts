@@ -104,5 +104,5 @@ msgid "The order discount exceeds the configured percentage limit."
 msgstr "خصم الطلب يتجاوز الحد الأقصى للنسبة المكون في الإعدادات."
 
 #. module: ff_pos_advanced_discounts
-msgid "A fixed order discount cannot exceed the eligible order total."
-msgstr "لا يمكن أن يتجاوز خصم الطلب الثابت إجمالي الطلب المؤهل."
+msgid "A fixed order discount cannot exceed the eligible untaxed order total."
+msgstr "لا يمكن أن يتجاوز خصم الطلب الثابت إجمالي الطلب المؤهل قبل الضريبة."

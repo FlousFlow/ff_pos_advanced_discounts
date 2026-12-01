@@ -33,8 +33,8 @@ patch(TicketScreen.prototype, {
         ) {
             const sourceLines = source.getOrderlines().filter((line) => line.isGlobalDiscountApplicable());
             const destinationLines = destination.getOrderlines().filter((line) => line.isGlobalDiscountApplicable());
-            const sourceTotal = Math.abs(source.getPriceWithOptions({ lines: sourceLines }).taxDetails.total_amount_no_rounding || 0);
-            const destinationTotal = Math.abs(destination.getPriceWithOptions({ lines: destinationLines }).taxDetails.total_amount_no_rounding || 0);
+            const sourceTotal = Math.abs(source.getPriceWithOptions({ lines: sourceLines }).taxDetails.base_amount_currency || 0);
+            const destinationTotal = Math.abs(destination.getPriceWithOptions({ lines: destinationLines }).taxDetails.base_amount_currency || 0);
             const proportional = sourceTotal ? Math.min(source.ff_order_discount_value * destinationTotal / sourceTotal, destinationTotal) : 0;
             await this.pos.applyDiscount(proportional, "fixed", destination);
         }

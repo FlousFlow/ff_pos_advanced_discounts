@@ -54,6 +54,20 @@ class PosOrderLine(models.Model):
         )
         return abs(taxes["total_included"])
 
+    def _ff_no_discount_total_excluded(self, qty=None):
+        self.ensure_one()
+        quantity = abs(self.qty if qty is None else qty)
+        if float_is_zero(quantity, precision_rounding=self.currency_id.rounding):
+            return 0.0
+        taxes = self.tax_ids_after_fiscal_position.compute_all(
+            self.price_unit,
+            self.currency_id,
+            quantity,
+            product=self.product_id,
+            partner=self.order_id.partner_id,
+        )
+        return abs(taxes["total_excluded"])
+
     def _ff_effective_percentage(self):
         self.ensure_one()
         if self.ff_discount_type == "percent":

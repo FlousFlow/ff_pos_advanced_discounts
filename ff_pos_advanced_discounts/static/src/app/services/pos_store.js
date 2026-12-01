@@ -71,11 +71,10 @@ patch(PosStore.prototype, {
         }
         if (type === "fixed") {
             const lines = order.getOrderlines().filter((line) => line.isGlobalDiscountApplicable());
-            const eligible = Math.abs(
-                order.getPriceWithOptions({ lines }).taxDetails.total_amount_no_rounding || 0
-            );
+            const priceData = order.getPriceWithOptions({ lines });
+            const eligible = Math.abs(priceData.taxDetails.base_amount_currency || 0);
             if (parsed > eligible + this.currency.rounding / 2) {
-                return _t("A fixed order discount cannot exceed the eligible order total.");
+                return _t("A fixed order discount cannot exceed the eligible untaxed order total.");
             }
             if (this.config.ff_discount_max_amount && parsed > this.config.ff_discount_max_amount) {
                 return _t("The discount exceeds the configured amount limit.");
@@ -120,7 +119,23 @@ patch(PosStore.prototype, {
             this.dialog.add(AlertDialog, { title: _t("Invalid discount"), body: error });
             return false;
         }
-        const result = await super.applyDiscount(...arguments);
+        // Odoo's native fixed global discount amount is tax-included. This
+        // module exposes the fixed amount as the untaxed reduction, so convert
+        // it to the equivalent included amount before delegating to core.
+        if (this.config.discount_product_id === undefined) {
+            return super.applyDiscount(...arguments);
+        }
+        let coreValue = value;
+        if (type === "fixed") {
+            const lines = order.getOrderlines().filter((line) => line.isGlobalDiscountApplicable());
+            const taxDetails = order.getPriceWithOptions({ lines }).taxDetails;
+            const eligibleNet = Math.abs(taxDetails.base_amount_currency || 0);
+            const eligibleGross = Math.abs(taxDetails.total_amount_no_rounding || 0);
+            coreValue = eligibleNet
+                ? this.currency.round((value * eligibleGross) / eligibleNet)
+                : 0;
+        }
+        const result = await super.applyDiscount(coreValue, type, order);
         order.ff_order_discount_type = value ? type : "none";
         order.ff_order_discount_value = value || 0;
         order.triggerRecomputeAllPrices();

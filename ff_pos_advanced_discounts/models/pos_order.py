@@ -20,7 +20,7 @@ class PosOrder(models.Model):
         compute="_compute_ff_order_discount_amount",
         store=True,
         currency_field="currency_id",
-        help="Entered order discount represented as an effective customer-facing reduction.",
+        help="Effective customer-facing reduction, including the tax reduction caused by the discount.",
     )
 
     @api.depends(
@@ -29,17 +29,17 @@ class PosOrder(models.Model):
         "lines.price_subtotal_incl",
         "lines.product_id",
         "lines.qty",
+        "config_id.discount_product_id",
     )
     def _compute_ff_order_discount_amount(self):
         for order in self:
-            eligible = order.lines.filtered(lambda line: not order._ff_is_global_discount_line(line))
-            subtotal = sum(eligible.mapped("price_subtotal_incl"))
-            if order.ff_order_discount_type == "percent":
-                order.ff_order_discount_amount = subtotal * max(0.0, min(100.0, order.ff_order_discount_value)) / 100.0
-            elif order.ff_order_discount_type == "fixed":
-                order.ff_order_discount_amount = min(abs(order.ff_order_discount_value), abs(subtotal))
-            else:
-                order.ff_order_discount_amount = 0.0
+            discount_product = order.config_id.discount_product_id
+            discount_lines = order.lines.filtered(
+                lambda line: discount_product and line.product_id == discount_product
+            )
+            order.ff_order_discount_amount = sum(
+                abs(amount) for amount in discount_lines.mapped("price_subtotal_incl")
+            )
 
     def _ff_is_global_discount_line(self, line):
         self.ensure_one()
@@ -54,6 +54,14 @@ class PosOrder(models.Model):
         self.ensure_one()
         return abs(sum(
             line._ff_no_discount_total_included() * (1.0 - (line.discount or 0.0) / 100.0)
+            for line in self.lines.filtered(lambda line: not self._ff_is_global_discount_line(line))
+        ))
+
+    def _ff_eligible_total_excluded(self):
+        self.ensure_one()
+        return abs(sum(
+            line._ff_no_discount_total_excluded()
+            * (1.0 - (line.discount or 0.0) / 100.0)
             for line in self.lines.filtered(lambda line: not self._ff_is_global_discount_line(line))
         ))
 
@@ -74,9 +82,9 @@ class PosOrder(models.Model):
                 if value > config.ff_discount_max_percentage:
                     raise ValidationError(_("The order discount exceeds the configured percentage limit."))
             else:
-                eligible = order._ff_eligible_total_included()
+                eligible = order._ff_eligible_total_excluded()
                 if float_compare(value, eligible, precision_rounding=order.currency_id.rounding) > 0:
-                    raise ValidationError(_("A fixed order discount cannot exceed the eligible order total."))
+                    raise ValidationError(_("A fixed order discount cannot exceed the eligible untaxed order total."))
                 if config.ff_discount_max_amount and float_compare(
                     value, config.ff_discount_max_amount, precision_rounding=order.currency_id.rounding
                 ) > 0:
