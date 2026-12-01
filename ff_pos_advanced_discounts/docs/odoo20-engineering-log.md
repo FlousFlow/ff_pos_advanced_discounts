@@ -20,3 +20,8 @@
 - Follow-up clarified that fixed amounts are net discount values for both line and whole-order scopes.
 - Fixed line discounts now derive Odoo's native percentage from the untaxed line base; validation caps the entered value at that base. The line's effective customer reduction includes the tax decrease, while the entered amount remains untaxed.
 - Required release checks: line and order fixed-discount scenarios with 15% VAT, price-included taxes, quantity changes, refunds, and tax-free products.
+
+## 2026-12-01 — exclude existing global discount lines during validation
+
+- The POS validation relied on the loaded discount-product configuration to exclude the existing global discount line. A stale POS configuration could therefore count both the sale line and its negative discount line, see an eligible base of zero, and reject reapplying the same fixed amount.
+- Identify persisted core discount lines through their native `isDiscountLine` state and `extra_tax_data.discount_type`; delegate missing-product configuration errors to the standard Odoo flow before amount validation.

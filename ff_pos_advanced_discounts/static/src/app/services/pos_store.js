@@ -70,7 +70,7 @@ patch(PosStore.prototype, {
             return _t("The discount exceeds the configured percentage limit.");
         }
         if (type === "fixed") {
-            const lines = order.getOrderlines().filter((line) => line.isGlobalDiscountApplicable());
+            const lines = this._ffGetDiscountableOrderLines(order);
             const priceData = order.getPriceWithOptions({ lines });
             const eligible = Math.abs(priceData.taxDetails.base_amount_currency || 0);
             if (parsed > eligible + this.currency.rounding / 2) {
@@ -81,6 +81,15 @@ patch(PosStore.prototype, {
             }
         }
         return false;
+    },
+
+    _ffGetDiscountableOrderLines(order) {
+        return order.getOrderlines().filter((line) => {
+            const isPreviouslyAppliedGlobalDiscount =
+                line.isDiscountLine ||
+                ["fixed", "percent"].includes(line.extra_tax_data?.discount_type);
+            return !isPreviouslyAppliedGlobalDiscount && line.isGlobalDiscountApplicable();
+        });
     },
 
     applyAdvancedLineDiscount(line, value, type) {
@@ -114,6 +123,12 @@ patch(PosStore.prototype, {
         if (!order?.config?.ff_advanced_discount_enabled) {
             return super.applyDiscount(...arguments);
         }
+        // Let Odoo show its native configuration error before validating totals:
+        // without this reference, existing discount lines cannot be identified
+        // by the core isGlobalDiscountApplicable() helper alone.
+        if (this.config.discount_product_id === undefined) {
+            return super.applyDiscount(...arguments);
+        }
         const error = this._ffValidateOrderDiscount(value, type, order);
         if (error) {
             this.dialog.add(AlertDialog, { title: _t("Invalid discount"), body: error });
@@ -122,12 +137,9 @@ patch(PosStore.prototype, {
         // Odoo's native fixed global discount amount is tax-included. This
         // module exposes the fixed amount as the untaxed reduction, so convert
         // it to the equivalent included amount before delegating to core.
-        if (this.config.discount_product_id === undefined) {
-            return super.applyDiscount(...arguments);
-        }
         let coreValue = value;
         if (type === "fixed") {
-            const lines = order.getOrderlines().filter((line) => line.isGlobalDiscountApplicable());
+            const lines = this._ffGetDiscountableOrderLines(order);
             const taxDetails = order.getPriceWithOptions({ lines }).taxDetails;
             const eligibleNet = Math.abs(taxDetails.base_amount_currency || 0);
             const eligibleGross = Math.abs(taxDetails.total_amount_no_rounding || 0);

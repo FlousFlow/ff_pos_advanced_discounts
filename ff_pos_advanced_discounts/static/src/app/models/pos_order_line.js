@@ -1,6 +1,17 @@
 import { patch } from "@web/core/utils/patch";
 import { PosOrderline } from "@point_of_sale/app/models/pos_order_line";
+import { PosOrder } from "@point_of_sale/app/models/pos_order";
 import { _t } from "@web/core/l10n/translation";
+
+patch(PosOrder.prototype, {
+    get discountLines() {
+        return this.lines?.filter(
+            (line) =>
+                line.product_id.id === this.config.discount_product_id?.id ||
+                ["fixed", "percent"].includes(line.extra_tax_data?.discount_type)
+        );
+    },
+});
 
 patch(PosOrderline.prototype, {
     setup(vals) {
@@ -15,6 +26,13 @@ patch(PosOrderline.prototype, {
 
     get ffAdvancedDiscountEnabled() {
         return Boolean(this.config?.ff_advanced_discount_enabled);
+    },
+
+    isGlobalDiscountApplicable() {
+        if (["fixed", "percent"].includes(this.extra_tax_data?.discount_type)) {
+            return false;
+        }
+        return super.isGlobalDiscountApplicable(...arguments);
     },
 
     _ffNoDiscountTotalIncluded() {

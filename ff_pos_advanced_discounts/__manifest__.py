@@ -10,7 +10,7 @@ entered definitions while delegating tax, rounding, invoicing, refunds and
 session accounting to Odoo's existing POS and tax engines.
 """,
     "category": "Sales/Point of Sale",
-    "version": "20.0.1.0.3",
+    "version": "20.0.1.0.4",
     "author": "Flous Flow",
     "website": "https://flousflow.com",
     "license": "LGPL-3",
