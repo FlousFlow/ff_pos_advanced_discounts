@@ -14,3 +14,9 @@
 - Do not persist order discount metadata when Odoo core cannot apply the discount because the POS discount product is unavailable.
 - Partial refund propagation now scales the fixed order discount by returned eligible untaxed value.
 - Required release checks: Odoo 20 taxed order scenario (e.g. 100 net + 15% VAT, 10 net fixed discount => 90 net + 13.50 VAT), no-discount-product guard, refund and multi-tax allocation; deployment to training and live remains pending.
+
+## 2026-12-01 — fixed line discount tax basis
+
+- Follow-up clarified that fixed amounts are net discount values for both line and whole-order scopes.
+- Fixed line discounts now derive Odoo's native percentage from the untaxed line base; validation caps the entered value at that base. The line's effective customer reduction includes the tax decrease, while the entered amount remains untaxed.
+- Required release checks: line and order fixed-discount scenarios with 15% VAT, price-included taxes, quantity changes, refunds, and tax-free products.

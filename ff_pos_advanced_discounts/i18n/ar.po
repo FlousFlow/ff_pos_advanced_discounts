@@ -75,8 +75,8 @@ msgid "The discount exceeds the configured percentage limit."
 msgstr "الخصم يتجاوز الحد الأقصى للنسبة المكون في الإعدادات."
 
 #. module: ff_pos_advanced_discounts
-msgid "A fixed line discount cannot exceed the line total."
-msgstr "لا يمكن أن يتجاوز خصم السطر الثابت إجمالي السطر."
+msgid "A fixed line discount cannot exceed the eligible untaxed line total."
+msgstr "لا يمكن أن يتجاوز خصم السطر الثابت إجمالي السطر قبل الضريبة."
 
 #. module: ff_pos_advanced_discounts
 msgid "The discount exceeds the configured amount limit."

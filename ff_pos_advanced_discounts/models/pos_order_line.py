@@ -74,10 +74,10 @@ class PosOrderLine(models.Model):
             return max(0.0, min(100.0, self.ff_discount_value))
         if self.ff_discount_type != "fixed":
             return self.discount or 0.0
-        gross = self._ff_no_discount_total_included()
-        if float_is_zero(gross, precision_rounding=self.currency_id.rounding):
+        untaxed = self._ff_no_discount_total_excluded()
+        if float_is_zero(untaxed, precision_rounding=self.currency_id.rounding):
             return 0.0
-        return max(0.0, min(100.0, self.ff_discount_value / gross * 100.0))
+        return max(0.0, min(100.0, self.ff_discount_value / untaxed * 100.0))
 
     @api.depends(
         "ff_discount_type",
@@ -91,7 +91,13 @@ class PosOrderLine(models.Model):
         for line in self:
             gross = line._ff_no_discount_total_included()
             if line.ff_discount_type == "fixed":
-                line.ff_discount_amount = min(abs(line.ff_discount_value), gross)
+                untaxed = line._ff_no_discount_total_excluded()
+                percentage = (
+                    max(0.0, min(100.0, line.ff_discount_value / untaxed * 100.0))
+                    if not float_is_zero(untaxed, precision_rounding=line.currency_id.rounding)
+                    else 0.0
+                )
+                line.ff_discount_amount = gross * percentage / 100.0
             elif line.ff_discount_type == "percent":
                 line.ff_discount_amount = gross * max(0.0, min(100.0, line.ff_discount_value)) / 100.0
             else:
@@ -146,9 +152,9 @@ class PosOrderLine(models.Model):
                 if line.ff_discount_value > config.ff_discount_max_percentage:
                     raise ValidationError(_("The line discount exceeds the configured percentage limit."))
             else:
-                gross = line._ff_no_discount_total_included()
-                if float_compare(line.ff_discount_value, gross, precision_rounding=line.currency_id.rounding) > 0:
-                    raise ValidationError(_("A fixed line discount cannot exceed the line total."))
+                untaxed = line._ff_no_discount_total_excluded()
+                if float_compare(line.ff_discount_value, untaxed, precision_rounding=line.currency_id.rounding) > 0:
+                    raise ValidationError(_("A fixed line discount cannot exceed the eligible untaxed line total."))
                 if config.ff_discount_max_amount and float_compare(
                     line.ff_discount_value,
                     config.ff_discount_max_amount,

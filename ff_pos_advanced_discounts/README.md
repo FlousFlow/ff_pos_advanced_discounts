@@ -23,7 +23,7 @@ Flous Flow's Odoo 20 Community extension for controlled manual POS discounts.
 - Press the native **Discount** control to apply an order-level discount.
 - Enter `0` to remove the active discount.
 
-Fixed **order-wide** amounts are entered before tax in the active POS currency. Odoo's standard global discount engine allocates the net discount across tax groups, then recalculates taxes on the reduced bases. For example, a 10 SAR net discount on a 100 SAR product with 15% VAT reduces the untaxed amount by 10 SAR, VAT by 1.50 SAR, and customer total by 11.50 SAR. Percentage order discounts and fixed line discounts retain their existing behavior. Cash rounding, invoices, session entries and payment validation remain native Odoo operations.
+Fixed line and **order-wide** amounts are entered before tax in the active POS currency. A fixed line amount is converted to Odoo's native line discount percentage against the untaxed line base. Odoo's standard global discount engine allocates the fixed order discount across tax groups, then recalculates taxes on the reduced bases. For example, a 10 SAR net discount on a 100 SAR product with 15% VAT reduces the untaxed amount by 10 SAR, VAT by 1.50 SAR, and customer total by 11.50 SAR. Percentage discounts keep their configured rate. Cash rounding, invoices, session entries and payment validation remain native Odoo operations.
 
 ## Compatibility notes
 

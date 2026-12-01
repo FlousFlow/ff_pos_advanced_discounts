@@ -28,6 +28,17 @@ patch(PosOrderline.prototype, {
         return Math.abs(data.taxDetails.total_amount_no_rounding || 0);
     },
 
+    _ffNoDiscountTotalExcluded() {
+        if (!this.order_id) {
+            return Math.abs((this.price_unit || 0) * (this.qty || 0));
+        }
+        const data = this.order_id.getPriceWithOptions({
+            lines: [this],
+            baseLineOpts: { discount: 0 },
+        });
+        return Math.abs(data.taxDetails.base_amount_currency || 0);
+    },
+
     _ffSyncEffectiveDiscount() {
         if (!this.ffAdvancedDiscountEnabled) {
             return;
@@ -35,8 +46,10 @@ patch(PosOrderline.prototype, {
         if (this.ff_discount_type === "percent") {
             this.discount = Math.max(0, Math.min(100, Number(this.ff_discount_value) || 0));
         } else if (this.ff_discount_type === "fixed") {
-            const gross = this._ffNoDiscountTotalIncluded();
-            this.discount = gross ? Math.max(0, Math.min(100, (this.ff_discount_value / gross) * 100)) : 0;
+            const untaxed = this._ffNoDiscountTotalExcluded();
+            this.discount = untaxed
+                ? Math.max(0, Math.min(100, (this.ff_discount_value / untaxed) * 100))
+                : 0;
         }
         this.order_id?.triggerRecomputeAllPrices();
     },
@@ -54,9 +67,9 @@ patch(PosOrderline.prototype, {
             return { title: _t("Discount limit"), body: _t("The discount exceeds the configured percentage limit.") };
         }
         if (type === "fixed") {
-            const gross = this._ffNoDiscountTotalIncluded();
-            if (parsed > gross + this.currency.rounding / 2) {
-                return { title: _t("Discount limit"), body: _t("A fixed line discount cannot exceed the line total.") };
+            const untaxed = this._ffNoDiscountTotalExcluded();
+            if (parsed > untaxed + this.currency.rounding / 2) {
+                return { title: _t("Discount limit"), body: _t("A fixed line discount cannot exceed the eligible untaxed line total.") };
             }
             if (config.ff_discount_max_amount && parsed > config.ff_discount_max_amount) {
                 return { title: _t("Discount limit"), body: _t("The discount exceeds the configured amount limit.") };
